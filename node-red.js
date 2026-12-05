@@ -395,23 +395,25 @@ function parseUpdateDate(value) {
 async function createWidgetFooter(widget) { 									// v1.01
 	try{ 																		// v1.02
 		write2log("Function createWidgetFooter",1); 							// v1.01
-		// Create widget footer (data update timestamp followed by script update time)
+		// Create widget footer on one horizontal line (data update timestamp first)
 		widget.addSpacer(2);
+		const footerStack = widget.addStack();
+		footerStack.layoutHorizontally();
 
 		if (dataUpdateDate != null) {
-			const dataUpdateEntry = widget.addText("Datenstand: " + dataUpdateDate.toLocaleString());
+			const dataUpdateEntry = footerStack.addText(dataUpdateDate.toLocaleString());
 			dataUpdateEntry.font = Font.systemFont(sizeWidgetFooter);
 
 			const updateAgeMinutes = (Date.now() - dataUpdateDate.getTime()) / 60000;
 			const isUpdateStale = updateAgeMinutes > maxUpdateAgeMinutes;
 			dataUpdateEntry.textColor = new Color(isUpdateStale ? "FF0000" : txtclrWidgetFooter);
-			dataUpdateEntry.rightAlignText();
+
+			footerStack.addSpacer(6);
 		}
 
-		const updateEntry = widget.addText(update_time + ", " + version); // v1.07
+		const updateEntry = footerStack.addText(update_time + ", " + version); // v1.07
 		updateEntry.font = Font.systemFont(sizeWidgetFooter);
 		updateEntry.textColor = new Color(txtclrWidgetFooter);
-		updateEntry.rightAlignText();
 	    } catch(err) { 															// v1.02
         write2error("Function createWidgetFooter: " + err); 					// v1.02
         return "{}"; 															// v1.02
