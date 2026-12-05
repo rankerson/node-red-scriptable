@@ -78,7 +78,7 @@ The JSON file can contain a top-level `update` property with the timestamp of th
 }
 ```
 
-The widget displays this data timestamp above the script's own update time. It is shown in red when it is older than the configured threshold. Set `maxUpdateAgeMinutes` near the beginning of `node-red.js` to change the threshold (default: 6 minutes). ISO 8601 strings and Unix timestamps in seconds or milliseconds are supported.
+The widget displays this data timestamp and the script's own update time together on one line, with the data timestamp first. It is shown in red when it is older than the configured threshold. Set `maxUpdateAgeMinutes` near the beginning of `node-red.js` to change the threshold (default: 6 minutes). ISO 8601 strings and Unix timestamps in seconds or milliseconds are supported.
 
 *INSTALLATION*
 
