@@ -1,17 +1,68 @@
 //
 // Node-RED Scriptable auto-update loader
-//
-// Install this file in Scriptable instead of node-red.js.
-// The loader downloads the current node-red.js from GitHub on every run.
-// A local copy is retained so the widget can still run when GitHub is unavailable.
+// Install this single script in Scriptable. Keep personal settings here;
+// the application source is downloaded and updated independently.
 //
 
 const SCRIPT_URL = "https://raw.githubusercontent.com/rankerson/node-red-scriptable/main/node-red.js";
 const CACHE_FILE_NAME = "node-red-scriptable-update-cache.js";
-
-// Used only when the script is started manually without a widget parameter.
-// For widgets, configure the parameter on the Scriptable widget itself.
 const DEFAULT_WIDGET_PARAMETER = "Übersicht";
+
+// Personal configuration. Move your existing settings here once.
+// Widget parameters override these values. Omit a setting to use the app default.
+const CONFIG = {
+  debuglvl: 3,
+  maxUpdateAgeMinutes: 6,
+  host: "<HOST URL and Port>",
+  subfolder: "",
+  filename: "scriptable.json",
+  widgetName_Default: "Übersicht",
+  auth_necessary: "false",
+  username: "<username>",
+  password: "<password>",
+  bolUseDarkMode: "true",
+  forceDarkMode: "false",
+  canvSize: 50,
+  maxDownloadRetry: 5,
+  colors: {
+    dark: {
+      clrWidgetBackground: "000000",
+      txtclrWidgetTitle: "FFFFFF",
+      txtclrWidgetFooter: "F2F2F2",
+      txtclrElementTitle: "FFFFFF",
+      txtclrElementData: "FFFFFF",
+      txtclrElementCircle: "FFFFFF",
+      clrElementCircleStroke: "A4A4A4",
+      clrElementCircleFill: "FF0000",
+      txtclrErrorTitle: "FF0000",
+      txtclrErrorMsg: "FF0000",
+      symclrSFSymbol_Default: "FFFFFF"
+    },
+    light: {
+      clrWidgetBackground: "FFFFFF",
+      txtclrWidgetTitle: "000000",
+      txtclrWidgetFooter: "6E6E6E",
+      txtclrElementTitle: "000000",
+      txtclrElementData: "000000",
+      txtclrElementCircle: "000000",
+      clrElementCircleStroke: "A4A4A4",
+      clrElementCircleFill: "FF0000",
+      txtclrErrorTitle: "FF0000",
+      txtclrErrorMsg: "FF0000",
+      symclrSFSymbol_Default: "000000"
+    }
+  },
+  sizes: {
+    sizeWidgetTitleImage: 15,
+    sizeWidgetTitle: 8,
+    sizeWidgetFooter: 6,
+    sizeElementTitle: 10,
+    sizeElementData: 14,
+    sizeElementSymbol: 14,
+    sizeErrorTitle: 14,
+    sizeErrorMsg: 14
+  }
+};
 
 async function loadScriptSource() {
   const fm = FileManager.local();
@@ -21,12 +72,10 @@ async function loadScriptSource() {
     if (typeof source !== "string" || source.length < 1000) {
       throw new Error("Die heruntergeladene Script-Datei ist leer oder unvollständig.");
     }
-
-    const versionMatch = source.match(/\bvar\s+version\s*=\s*["']([^"']+)["']/);
+    const versionMatch = source.match(/\\bvar\\s+version\\s*=\\s*["']([^"']+)["']/);
     if (!versionMatch || !source.includes("Script.setWidget(widget)") || !source.includes("Script.complete()")) {
       throw new Error("Die heruntergeladene Datei entspricht nicht dem erwarteten Scriptable-Script.");
     }
-
     return versionMatch[1];
   }
 
@@ -35,19 +84,14 @@ async function loadScriptSource() {
     request.headers = { "Cache-Control": "no-cache" };
     const source = await request.loadString();
     const version = validateSource(source);
-
-    // Cache only after the downloaded source has passed basic validation.
     fm.writeString(cachePath, source);
     console.log("[node-red-loader] GitHub-Version " + version + " geladen und lokal gespeichert.");
-
     return { source, version, origin: "GitHub" };
   } catch (downloadError) {
-    console.warn("[node-red-loader] GitHub nicht erreichbar oder Download ungültig: " + downloadError);
-
+    console.warn("[node-red-loader] GitHub-Download fehlgeschlagen: " + downloadError);
     if (!fm.fileExists(cachePath)) {
-      throw new Error("Kein gültiger lokaler Script-Cache vorhanden. GitHub-Download fehlgeschlagen: " + downloadError);
+      throw new Error("Kein gültiger lokaler Script-Cache vorhanden: " + downloadError);
     }
-
     const cachedSource = fm.readString(cachePath);
     const version = validateSource(cachedSource);
     console.warn("[node-red-loader] Verwende lokalen Cache, Version " + version + ".");
@@ -58,20 +102,13 @@ async function loadScriptSource() {
 try {
   const loaded = await loadScriptSource();
   const scriptArgs = Object.assign({}, args);
-
-  if (!scriptArgs.widgetParameter) {
-    scriptArgs.widgetParameter = DEFAULT_WIDGET_PARAMETER;
-  }
+  if (!scriptArgs.widgetParameter) scriptArgs.widgetParameter = DEFAULT_WIDGET_PARAMETER;
 
   console.log("[node-red-loader] Starte Version " + loaded.version + " (Quelle: " + loaded.origin + ").");
-
-  // The downloaded application uses top-level await. AsyncFunction provides
-  // an async execution context while keeping Scriptable's global APIs available.
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  await new AsyncFunction("args", loaded.source)(scriptArgs);
+  await new AsyncFunction("args", "config", loaded.source)(scriptArgs, CONFIG);
 } catch (error) {
   console.error("[node-red-loader] " + error);
-
   if (!args.runsInWidget) {
     const alert = new Alert();
     alert.title = "Node-RED Scriptable";
@@ -79,6 +116,5 @@ try {
     alert.addAction("OK");
     await alert.presentAlert();
   }
-
   Script.complete();
 }
