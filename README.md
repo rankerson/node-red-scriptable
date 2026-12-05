@@ -69,12 +69,27 @@ The script can process several types of data like text, numbers (will be rounded
 
 *UPDATE-ANZEIGE (v1.07)*
 
-The JSON file can contain a top-level `update` property with the timestamp of the last data update, for example:
+The widget data array can contain an element named `Update`. Its `data.value` is used as the timestamp of the last data update and is not displayed as a regular widget element, for example:
 
 ```json
 {
-  "update": "2026-12-05T18:30:00+01:00",
-  "Übersicht": []
+  "Übersicht": [
+    {
+      "name": "Update",
+      "data": {
+        "type": "text",
+        "value": "2026-12-05T18:30:00+01:00"
+      }
+    },
+    {
+      "name": "Temperatur",
+      "data": {
+        "type": "number",
+        "value": "21.5",
+        "unit": "°C"
+      }
+    }
+  ]
 }
 ```
 
