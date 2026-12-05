@@ -150,18 +150,28 @@ write2log("widgetName: " + widgetName,3);
 
 var widgetsData = await downloadData();
 
-// Read the data update timestamp supplied by Node-RED (top-level JSON property "update")
-const dataUpdateDate = parseUpdateDate(widgetsData.update);
-if (widgetsData.update != null && dataUpdateDate == null) {
-	write2log("Ungültiger Wert für JSON-Eigenschaft 'update': " + widgetsData.update,1);
-}
-
 if (typeof widgetsData[widgetName] != 'object') { 						// v1.02
 	write2error("JSON enthält keine Daten für Widget: " + widgetName); 	// v1.02
 } 																		// v1.02
 else {																	// v1.02
 	write2log("widgetsData: " + JSON.stringify(widgetsData[widgetName]),3);
-	var numElements = countProperties(widgetsData[widgetName]);
+
+	// Extract the element named "Update" for the footer and exclude it from the widget content.
+	const widgetElements = widgetsData[widgetName];
+	const updateElement = Array.isArray(widgetElements)
+		? widgetElements.find(element => element && typeof element === 'object' &&
+			typeof element.name === 'string' && element.name.trim().toLowerCase() === 'update')
+		: null;
+	const updateValue = updateElement && updateElement.data ? updateElement.data.value : null;
+	const dataUpdateDate = parseUpdateDate(updateValue);
+	if (updateElement && dataUpdateDate == null) {
+		write2log("Ungültiger Wert im Element 'Update': " + updateValue,1);
+	}
+
+	const displayElements = Array.isArray(widgetElements)
+		? widgetElements.filter(element => element !== updateElement)
+		: widgetElements;
+	var numElements = countProperties(displayElements);
 	// Determe max. count of elements per line (horizontally) calculated from number of elements in provided data
 	var maxElementsLine = 2;
 	switch (true) {
@@ -177,7 +187,7 @@ else {																	// v1.02
 	}
 
 	// Create widget
-		var widget = await createWidget(widgetsData[widgetName]);
+		var widget = await createWidget(displayElements);
 		widget.backgroundColor = new Color(clrWidgetBackground); 				// v1.02
 		// Determe size of widget output calculated from maxElementsLine (see above)
 		switch (maxElementsLine) {
