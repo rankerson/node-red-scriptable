@@ -67,6 +67,34 @@ The script can process several types of data like text, numbers (will be rounded
  </tr>
 </table>
 
+*UPDATE-ANZEIGE (v1.07)*
+
+The widget data array can contain an element named `Update`. Its `data.value` is used as the timestamp of the last data update and is not displayed as a regular widget element, for example:
+
+```json
+{
+  "Übersicht": [
+    {
+      "name": "Update",
+      "data": {
+        "type": "text",
+        "value": "2026-12-05T18:30:00+01:00"
+      }
+    },
+    {
+      "name": "Temperatur",
+      "data": {
+        "type": "number",
+        "value": "21.5",
+        "unit": "°C"
+      }
+    }
+  ]
+}
+```
+
+The widget displays this data timestamp and the script's own update time together on one line, with the data timestamp first. It is shown in red when it is older than the configured threshold. Set `maxUpdateAgeMinutes` near the beginning of `node-red.js` to change the threshold (default: 6 minutes). ISO 8601 strings and Unix timestamps in seconds or milliseconds are supported.
+
 *INSTALLATION*
 
 1. Implement the node-red-integration.json part into your node-red installation and adapt the created functions to fill the requested JSON. The current implementation expects the file to be written directly to the node-red instance file system. Alternatively you can also create the file and upload it via FTP to a server of your choice.
@@ -75,6 +103,10 @@ The script can process several types of data like text, numbers (will be rounded
 Enjoy!
 
 *RELEASE NOTES*
+
+Version 1.07 (05.12.2026)
+ - Display the supplied data update timestamp above the script update time
+ - Mark the data timestamp red when it is older than the configurable threshold (default: 6 minutes)
 
 Version 1.06 (23.06.2025)
  - Introduced an update value for the last update of data (filled by source system)
