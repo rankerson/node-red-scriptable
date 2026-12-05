@@ -95,10 +95,25 @@ The widget data array can contain an element named `Update`. Its `data.value` is
 
 The widget displays this data timestamp and the script's own update time together on one line, with the data timestamp first. It is shown in red when it is older than the configured threshold. Set `maxUpdateAgeMinutes` near the beginning of `node-red.js` to change the threshold (default: 6 minutes). ISO 8601 strings and Unix timestamps in seconds or milliseconds are supported.
 
+*AUTOMATIC UPDATES*
+
+The recommended entry point is `node-red-loader.js`. Install this loader once in Scriptable instead of installing `node-red.js` directly. On every execution, the loader downloads the current `node-red.js` from the repository's `main` branch, validates the file and runs it. The downloaded source is cached in Scriptable's local documents directory. If GitHub cannot be reached, the last valid cached version is used.
+
+The loader passes the Scriptable widget parameter through to the application unchanged. Configure connection settings on each Scriptable widget using the existing parameter format, for example. Existing edits made directly in a locally installed `node-red.js` are not carried over automatically; move those settings into the widget parameter or `DEFAULT_WIDGET_PARAMETER` before switching:
+
+```text
+Übersicht&host=https%3A%2F%2Fexample.org%2F&subfolder=scriptable%2F&filename=scriptable.json
+```
+
+For manual runs without a widget parameter, set `DEFAULT_WIDGET_PARAMETER` near the top of `node-red-loader.js`. The loader executes code downloaded from this repository, so only use it with a repository you trust. The original `node-red.js` can still be installed and run directly if automatic updates are not wanted.
+
+GitHub Actions publishes a release whenever a commit reaches `main`. The version is read from the `var version` declaration in `node-red.js`, and the matching `node-red.js` file is attached as a release asset. Existing version tags are not overwritten.
+
 *INSTALLATION*
 
 1. Implement the node-red-integration.json part into your node-red installation and adapt the created functions to fill the requested JSON. The current implementation expects the file to be written directly to the node-red instance file system. Alternatively you can also create the file and upload it via FTP to a server of your choice.
-2. Implement the node-red.js into your scriptable app and adapt the variables in the beginning (host, subfolder, filename, opt. authentication etc.)
+2. For automatic updates, install `node-red-loader.js` in Scriptable. Configure the Scriptable widget parameter with the connection settings (host, subfolder, filename, optional authentication, etc.). Do not edit the downloaded `node-red.js`, because it is fetched again from GitHub on the next run.
+3. Alternatively, install `node-red.js` directly and adapt its settings locally as before. This direct installation does not update automatically.
 
 Enjoy!
 
