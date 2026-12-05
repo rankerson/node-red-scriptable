@@ -4,7 +4,7 @@
 // the application source is downloaded and updated independently.
 //
 
-const SCRIPT_URL = "https://raw.githubusercontent.com/rankerson/node-red-scriptable/main/node-red.js";
+const SCRIPT_URL = "https://raw.githubusercontent.com/rankerson/node-red-scriptable/feature/scriptable-auto-update/node-red.js";
 const CACHE_FILE_NAME = "node-red-scriptable-update-cache.js";
 const DEFAULT_WIDGET_PARAMETER = "Übersicht";
 
