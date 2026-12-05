@@ -29,94 +29,79 @@ var version = "v1.07"; 													// v1.06
 ///////////////////////////////////////
 // BASIC SETTINGS
 ///////////////////////////////////////
-// Set Debug level for console (0 = Error, 1 = Info, 2 = More, 3 = All)
-var debuglvl = 3;														// CHANGE HERE
+// All user-specific settings are supplied by the local loader.
+// Explicit Scriptable widget parameters take precedence over loader settings.
+const widgetParam = parseWidgetParameter(args.widgetParameter);
+function setting(key, fallback) {
+  const parameter = widgetParam[key];
+  if (parameter !== undefined && parameter !== null && String(parameter).trim() !== "") return parameter;
+  const configured = config && config[key];
+  return configured !== undefined && configured !== null ? configured : fallback;
+}
 
-// Maximum age of the supplied data update timestamp before it is marked as stale
-const maxUpdateAgeMinutes = 6; // CHANGE HERE
+var debuglvl = Number(setting("debuglvl", 3));
+const maxUpdateAgeMinutes = Number(setting("maxUpdateAgeMinutes", 6));
+const host = setting("host", "<HOST URL and Port>");
+const subfolder = setting("subfolder", "");
+const filename = setting("filename", "scriptable.json");
+var widgetName_Default = setting("widgetName_Default", "Übersicht");
+const auth_necessary = String(setting("auth_necessary", "false"));
+const username = setting("username", "<username>");
+const password = setting("password", "<password>");
+const bolUseDarkMode = String(setting("bolUseDarkMode", "true"));
+const forceDarkMode = String(setting("forceDarkMode", "false"));
 
-// Parse widget Parameter
-const widgetParam = parseWidgetParameter(args.widgetParameter);			// v1.06
+let dark;
+if (forceDarkMode === "true") dark = true;
+else if (bolUseDarkMode === "true") dark = Device.isUsingDarkAppearance();
+else dark = false;
+write2log("DarkMode: " + dark, 2);
 
-// Server (with ending "/") 
-const host = getParam(widgetParam, "host", "<HOST URL and Port>");		// CHANGE HERE // v1.06
+// Colors can be customized independently for light and dark appearance.
+const colorDefaults = dark
+  ? {
+      clrWidgetBackground: "000000", txtclrWidgetTitle: "FFFFFF", txtclrWidgetFooter: "F2F2F2",
+      txtclrElementTitle: "FFFFFF", txtclrElementData: "FFFFFF", txtclrElementCircle: "FFFFFF",
+      clrElementCircleStroke: "A4A4A4", clrElementCircleFill: "FF0000",
+      txtclrErrorTitle: "FF0000", txtclrErrorMsg: "FF0000", symclrSFSymbol_Default: "FFFFFF"
+    }
+  : {
+      clrWidgetBackground: "FFFFFF", txtclrWidgetTitle: "000000", txtclrWidgetFooter: "6E6E6E",
+      txtclrElementTitle: "000000", txtclrElementData: "000000", txtclrElementCircle: "000000",
+      clrElementCircleStroke: "A4A4A4", clrElementCircleFill: "FF0000",
+      txtclrErrorTitle: "FF0000", txtclrErrorMsg: "FF0000", symclrSFSymbol_Default: "000000"
+    };
+const colors = config && config.colors && config.colors[dark ? "dark" : "light"]
+  ? config.colors[dark ? "dark" : "light"] : {};
+var clrWidgetBackground = colors.clrWidgetBackground || colorDefaults.clrWidgetBackground;
+var txtclrWidgetTitle = colors.txtclrWidgetTitle || colorDefaults.txtclrWidgetTitle;
+var txtclrWidgetFooter = colors.txtclrWidgetFooter || colorDefaults.txtclrWidgetFooter;
+var txtclrElementTitle = colors.txtclrElementTitle || colorDefaults.txtclrElementTitle;
+var txtclrElementData = colors.txtclrElementData || colorDefaults.txtclrElementData;
+var txtclrElementCircle = colors.txtclrElementCircle || colorDefaults.txtclrElementCircle;
+var clrElementCircleStroke = colors.clrElementCircleStroke || colorDefaults.clrElementCircleStroke;
+var clrElementCircleFill = colors.clrElementCircleFill || colorDefaults.clrElementCircleFill;
+var txtclrErrorTitle = colors.txtclrErrorTitle || colorDefaults.txtclrErrorTitle;
+var txtclrErrorMsg = colors.txtclrErrorMsg || colorDefaults.txtclrErrorMsg;
+var symclrSFSymbol_Default = colors.symclrSFSymbol_Default || colorDefaults.symclrSFSymbol_Default;
 
-// Subfolder (with ending "/")// 
-// let subfolder = "scriptable/";	
-const subfolder = getParam(widgetParam, "subfolder", "");				// CHANGE HERE // v1.06
+// Font and image sizes.
+const sizes = config && config.sizes ? config.sizes : {};
+var sizeWidgetTitleImage = Number(sizes.sizeWidgetTitleImage ?? 15);
+var sizeWidgetTitle = Number(sizes.sizeWidgetTitle ?? 8);
+var sizeWidgetFooter = Number(sizes.sizeWidgetFooter ?? 6);
+var sizeElementTitle = Number(sizes.sizeElementTitle ?? 10);
+var sizeElementData = Number(sizes.sizeElementData ?? 14);
+var sizeElementSymbol = Number(sizes.sizeElementSymbol ?? 14);
+var sizeErrorTitle = Number(sizes.sizeErrorTitle ?? 14);
+var sizeErrorMsg = Number(sizes.sizeErrorMsg ?? 14);
 
-// Filename with widgetdata in accurate format (see below)
-const filename = getParam(widgetParam, "filename", "scriptable.json");	// CHANGE HERE // v1.06
-
-// Specify your standard widget name (used, if no argument is given or in console)
-var widgetName_Default = "Übersicht"									// CHANGE HERE // v1.05
-
-// settings for basic authentification to get file from server
-// Specify authentication string (Base64-coded)
-const auth_necessary = getParam(widgetParam, "auth_necessary", "false");// CHANGE HERE // v1.06
-const username = getParam(widgetParam, "username", "<username>");		// CHANGE HERE // v1.06
-const password = getParam(widgetParam, "password", "<password>");		// CHANGE HERE // v1.06
-
-// change «true» to «false», if you do not want to use dark mode		// v1.05
-const bolUseDarkMode = getParam(widgetParam, "bolUseDarkMode", "true");	// CHANGE HERE // v1.06
-const forceDarkMode = getParam(widgetParam, "forceDarkMode", "false");	// v1.06
-
-if (forceDarkMode === "true")											// v1.06
-	var dark = true;													// v1.06
-else {																	// v1.06
-	if (bolUseDarkMode === "true")										// v1.05
-		var dark = Device.isUsingDarkAppearance(); 						// v1.01
-	else																// v1.05
-		var dark = false;												// v1.05
-}																		// v1.06
-write2log("DarkMode: " + dark,2);		 								// v1.01
-
-// Definition of colours and variation for darkmode			 			// v1.01
-if (dark) { 															// v1.01
-	var clrWidgetBackground = "000000"; 								// CHANGE HERE// v1.04
-	var txtclrWidgetTitle = "FFFFFF"; 									// CHANGE HERE// v1.04
-	var txtclrWidgetFooter = "F2F2F2"; 									// CHANGE HERE// v1.04
-	var txtclrElementTitle = "FFFFFF";									// CHANGE HERE// v1.04
-	var txtclrElementData = "FFFFFF";									// CHANGE HERE// v1.04
-	var txtclrElementCircle = "FFFFFF"; 								// CHANGE HERE// v1.04
-	var clrElementCircleStroke = "A4A4A4"; 								// CHANGE HERE// v1.04
-	var clrElementCircleFill = "FF0000";								// CHANGE HERE// v1.04
-	var txtclrErrorTitle = "FF0000"; 									// CHANGE HERE// v1.04
-	var txtclrErrorMsg = "FF0000"; 										// CHANGE HERE// v1.04
-	var symclrSFSymbol_Default = "FFFFFF"; 								// CHANGE HERE// v1.04
-	}		 															// v1.01
-else { 																	// v1.01
-	var clrWidgetBackground = "FFFFFF";		 							// CHANGE HERE// v1.04
-	var txtclrWidgetTitle = "000000"; 									// CHANGE HERE// v1.04
-	var txtclrWidgetFooter = "6E6E6E";									// CHANGE HERE// v1.04
-	var txtclrElementTitle = "000000";		 							// CHANGE HERE// v1.04
-	var txtclrElementData = "000000"; 									// CHANGE HERE// v1.04
-	var txtclrElementCircle = "000000"; 								// CHANGE HERE// v1.04
-	var clrElementCircleStroke = "A4A4A4";								// CHANGE HERE// v1.04
-	var clrElementCircleFill = "FF0000"; 								// CHANGE HERE// v1.04
-	var txtclrErrorTitle = "FF0000";									// CHANGE HERE// v1.04
-	var txtclrErrorMsg = "FF0000";										// CHANGE HERE// v1.04
-	var symclrSFSymbol_Default = "000000"; 								// CHANGE HERE// v1.04
-	} 																	// v1.01
-
-// Definition of sizes (text and images)
-var sizeWidgetTitleImage = 15;
-var sizeWidgetTitle = 8;												
-var sizeWidgetFooter = 6;
-var sizeElementTitle = 10;
-var sizeElementData = 14;
-var sizeElementSymbol = 14;
-var sizeErrorTitle = 14; 												// v1.01
-var sizeErrorMsg = 14; 													// v1.01
-
-// Definition of cirlce 												// v1.03
-const canvSize = 50 													// v1.03
-const canvTextSize = canvSize / 4 										// v1.03
-const canvWidth = canvSize * 0.15 										// v1.03
-const canvRadius = Math.floor(canvSize / 2.5)  							// v1.03
-
-// Setting for maximum connection retry
-let maxDownloadRetry = 5; 												// v1.01
+// Circle rendering and connection retry settings.
+const canvSize = Number(setting("canvSize", 50));
+const canvTextSize = canvSize / 4;
+const canvWidth = canvSize * 0.15;
+const canvRadius = Math.floor(canvSize / 2.5);
+let maxDownloadRetry = Number(setting("maxDownloadRetry", 5));
 
 ///////////////////////////////////////
 // START CODING - normaly you should not change sth. below except you know, what you're doing
