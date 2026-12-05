@@ -401,7 +401,7 @@ async function createWidgetFooter(widget) { 									// v1.01
 		footerStack.layoutHorizontally();
 
 		if (dataUpdateDate != null) {
-			const dataUpdateEntry = footerStack.addText(dataUpdateDate.toLocaleString());
+			const dataUpdateEntry = footerStack.addText("Datenupdate: " + dataUpdateDate.toLocaleString());
 			dataUpdateEntry.font = Font.systemFont(sizeWidgetFooter);
 
 			const updateAgeMinutes = (Date.now() - dataUpdateDate.getTime()) / 60000;
@@ -411,7 +411,7 @@ async function createWidgetFooter(widget) { 									// v1.01
 			footerStack.addSpacer(6);
 		}
 
-		const updateEntry = footerStack.addText(update_time + ", " + version); // v1.07
+		const updateEntry = footerStack.addText("Aktualisiert: " + update_time + ", " + version); // v1.07
 		updateEntry.font = Font.systemFont(sizeWidgetFooter);
 		updateEntry.textColor = new Color(txtclrWidgetFooter);
 	    } catch(err) { 															// v1.02
