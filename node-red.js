@@ -149,6 +149,7 @@ const widgetName = getParam(widgetParam, "widgetname", widgetName_Default);	// v
 write2log("widgetName: " + widgetName,3);
 
 var widgetsData = await downloadData();
+let dataUpdateDate = null;
 
 if (typeof widgetsData[widgetName] != 'object') { 						// v1.02
 	write2error("JSON enthält keine Daten für Widget: " + widgetName); 	// v1.02
@@ -163,7 +164,7 @@ else {																	// v1.02
 			typeof element.name === 'string' && element.name.trim().toLowerCase() === 'update')
 		: null;
 	const updateValue = updateElement && updateElement.data ? updateElement.data.value : null;
-	const dataUpdateDate = parseUpdateDate(updateValue);
+	dataUpdateDate = parseUpdateDate(updateValue);
 	if (updateElement && dataUpdateDate == null) {
 		write2log("Ungültiger Wert im Element 'Update': " + updateValue,1);
 	}
