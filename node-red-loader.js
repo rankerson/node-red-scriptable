@@ -4,7 +4,7 @@
 // the application source is downloaded and updated independently.
 //
 
-const SCRIPT_URL = "https://raw.githubusercontent.com/rankerson/node-red-scriptable/feature/scriptable-auto-update/node-red.js";
+const SCRIPT_URL = "https://raw.githubusercontent.com/rankerson/node-red-scriptable/main/node-red.js";
 const CACHE_FILE_NAME = "node-red-scriptable-update-cache.js";
 const DEFAULT_WIDGET_PARAMETER = "Übersicht";
 
@@ -72,7 +72,7 @@ async function loadScriptSource() {
     if (typeof source !== "string" || source.length < 1000) {
       throw new Error("Die heruntergeladene Script-Datei ist leer oder unvollständig.");
     }
-    const versionMatch = source.match(/\\bvar\\s+version\\s*=\\s*["']([^"']+)["']/);
+    const versionMatch = source.match(/\bvar\s+version\s*=\s*["']([^"']+)["']/);
     if (!versionMatch || !source.includes("Script.setWidget(widget)") || !source.includes("Script.complete()")) {
       throw new Error("Die heruntergeladene Datei entspricht nicht dem erwarteten Scriptable-Script.");
     }
