@@ -25,7 +25,7 @@
 // 1.02 (2021-01-09)
 // 1.01 (2021-01-08)
 // 1.0 (2021-01-06)
-var version = "v1.07"; 													// v1.06
+var version = "v1.08"; 													// v1.06
 ///////////////////////////////////////
 // BASIC SETTINGS
 ///////////////////////////////////////
@@ -395,6 +395,7 @@ async function createWidgetFooter(widget) { 									// v1.01
 		widget.addSpacer(2);
 		const footerStack = widget.addStack();
 		footerStack.layoutHorizontally();
+		footerStack.addSpacer(); // Right-align the complete footer
 
 		if (dataUpdateDate != null) {
 			const dataUpdateEntry = footerStack.addText("Datenupdate: " + dataUpdateDate.toLocaleString());
