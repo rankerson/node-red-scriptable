@@ -1,0 +1,40 @@
+name: Publish Scriptable release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create release from script version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          VERSION="$(sed -nE 's/^var version = "([^"]+)".*/\1/p' node-red.js | head -n 1)"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not determine the version from node-red.js"
+            exit 1
+          fi
+
+          echo "Detected version: $VERSION"
+
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists. Nothing to publish."
+            exit 0
+          fi
+
+          gh release create "$VERSION" node-red.js \
+            --title "Version $VERSION" \
+            --generate-notes \
+            --target "$GITHUB_SHA"
