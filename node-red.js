@@ -17,6 +17,7 @@
 //
 // VERSION (Release notes at the bottom)
 //
+// 1.07 (2026-12-05)
 // 1.06 (2025-06-23)
 // 1.05 (2021-05-13)
 // 1.04 (2021-05-04)
@@ -24,12 +25,15 @@
 // 1.02 (2021-01-09)
 // 1.01 (2021-01-08)
 // 1.0 (2021-01-06)
-var version = "v1.06"; 													// v1.06
+var version = "v1.07"; 													// v1.06
 ///////////////////////////////////////
 // BASIC SETTINGS
 ///////////////////////////////////////
 // Set Debug level for console (0 = Error, 1 = Info, 2 = More, 3 = All)
 var debuglvl = 3;														// CHANGE HERE
+
+// Maximum age of the supplied data update timestamp before it is marked as stale
+const maxUpdateAgeMinutes = 6; // CHANGE HERE
 
 // Parse widget Parameter
 const widgetParam = parseWidgetParameter(args.widgetParameter);			// v1.06
@@ -145,6 +149,12 @@ const widgetName = getParam(widgetParam, "widgetname", widgetName_Default);	// v
 write2log("widgetName: " + widgetName,3);
 
 var widgetsData = await downloadData();
+
+// Read the data update timestamp supplied by Node-RED (top-level JSON property "update")
+const dataUpdateDate = parseUpdateDate(widgetsData.update);
+if (widgetsData.update != null && dataUpdateDate == null) {
+	write2log("Ungültiger Wert für JSON-Eigenschaft 'update': " + widgetsData.update,1);
+}
 
 if (typeof widgetsData[widgetName] != 'object') { 						// v1.02
 	write2error("JSON enthält keine Daten für Widget: " + widgetName); 	// v1.02
@@ -355,15 +365,53 @@ try{
     }
 }
 
+
+// Parse the timestamp supplied by Node-RED. Supports ISO date strings,
+// JavaScript-compatible date strings, and Unix timestamps (seconds or milliseconds).
+function parseUpdateDate(value) {
+	if (value == null || value === "") return null;
+
+	let parsedDate;
+	if (value instanceof Date) {
+		parsedDate = value;
+	} else if (typeof value === "number" || /^\d+(?:\.\d+)?$/.test(String(value).trim())) {
+		let timestamp = Number(value);
+		if (timestamp < 1000000000000) timestamp *= 1000; // Unix seconds -> milliseconds
+		parsedDate = new Date(timestamp);
+	} else {
+		parsedDate = new Date(value);
+
+		// Also accept German date strings such as 05.12.2026, 18:30.
+		if (isNaN(parsedDate.getTime())) {
+			const match = String(value).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+			if (match) {
+				parsedDate = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), Number(match[4] || 0), Number(match[5] || 0), Number(match[6] || 0));
+			}
+		}
+	}
+
+	return isNaN(parsedDate.getTime()) ? null : parsedDate;
+}
 async function createWidgetFooter(widget) { 									// v1.01
 	try{ 																		// v1.02
 		write2log("Function createWidgetFooter",1); 							// v1.01
-		// Create widget footer (Update time of script)
+		// Create widget footer (data update timestamp followed by script update time)
 		widget.addSpacer(2);
-		const updateEntry = widget.addText(update_time + ", " + version); 		// v1.02
+
+		if (dataUpdateDate != null) {
+			const dataUpdateEntry = widget.addText("Datenstand: " + dataUpdateDate.toLocaleString());
+			dataUpdateEntry.font = Font.systemFont(sizeWidgetFooter);
+
+			const updateAgeMinutes = (Date.now() - dataUpdateDate.getTime()) / 60000;
+			const isUpdateStale = updateAgeMinutes > maxUpdateAgeMinutes;
+			dataUpdateEntry.textColor = new Color(isUpdateStale ? "FF0000" : txtclrWidgetFooter);
+			dataUpdateEntry.rightAlignText();
+		}
+
+		const updateEntry = widget.addText(update_time + ", " + version); // v1.07
 		updateEntry.font = Font.systemFont(sizeWidgetFooter);
-		updateEntry.textColor = new Color(txtclrWidgetFooter); 					// v1.04
-		updateEntry.rightAlignText(); 											// v1.01
+		updateEntry.textColor = new Color(txtclrWidgetFooter);
+		updateEntry.rightAlignText();
 	    } catch(err) { 															// v1.02
         write2error("Function createWidgetFooter: " + err); 					// v1.02
         return "{}"; 															// v1.02
@@ -736,6 +784,10 @@ function getParam(widgetParam, key, defaultValue) {													// v1.06
 //////////////////////////////////////
 // RELEASE NOTES
 //////////////////////////////////////
+//
+// Version 1.07
+// - Display the supplied data update timestamp above the script update time
+// - Mark the data update timestamp red when it is older than maxUpdateAgeMinutes
 //
 // Version 1.06
 // - Introduced an update value for the last update of data (filled by source system)
