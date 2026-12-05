@@ -99,7 +99,7 @@ The widget displays this data timestamp and the script's own update time togethe
 
 The recommended entry point is `node-red-loader.js`. Install this loader once in Scriptable instead of installing `node-red.js` directly. On every execution, the loader downloads the current `node-red.js` from the repository's `main` branch, validates the file and runs it. The downloaded source is cached in Scriptable's local documents directory. If GitHub cannot be reached, the last valid cached version is used.
 
-The loader passes the Scriptable widget parameter through to the application unchanged. Configure connection settings on each Scriptable widget using the existing parameter format, for example:
+The loader passes the Scriptable widget parameter through to the application unchanged. Configure connection settings on each Scriptable widget using the existing parameter format, for example. Existing edits made directly in a locally installed `node-red.js` are not carried over automatically; move those settings into the widget parameter or `DEFAULT_WIDGET_PARAMETER` before switching:
 
 ```text
 Übersicht&host=https%3A%2F%2Fexample.org%2F&subfolder=scriptable%2F&filename=scriptable.json
